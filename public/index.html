@@ -251,6 +251,35 @@
     .theory-item h3 { color: var(--blue); font-size: 0.9rem; margin-bottom: 3px; }
     .theory-item p { color: var(--text); font-size: 0.83rem; line-height: 1.45; }
     .hint { color: var(--muted); font-size: 0.76rem; margin-top: 5px; }
+
+    /* Tab 4: 3D Virtual Microscope */
+    .v3d-container { max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+    .cine-wrap { position: relative; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; background: #050a14; }
+    .cine-hud {
+      position: absolute; top: 10px; left: 10px; right: 10px;
+      background: rgba(7, 13, 26, 0.78); border: 1px solid var(--border);
+      border-radius: 5px; padding: 6px 10px; font-family: monospace; font-size: 0.78rem;
+      color: var(--cyan); pointer-events: none;
+    }
+    .cine-controls {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px;
+    }
+    .cine-controls select {
+      background: #081020; color: var(--text); border: 1px solid var(--border);
+      padding: 7px 10px; border-radius: 6px; font-size: 0.8rem;
+    }
+    .sim3d-grid {
+      display: grid; grid-template-columns: 280px 1fr 300px; gap: 16px; align-items: start;
+    }
+    @media (max-width: 1050px) {
+      .sim3d-grid { grid-template-columns: 1fr; }
+    }
+    .sim3d-wrap { border: 1px solid var(--border); border-radius: 6px; overflow: hidden; background: #050a14; cursor: grab; }
+    .sim3d-wrap:active { cursor: grabbing; }
+    .sim3d-select {
+      width: 100%; padding: 7px 8px; background: #081020; color: var(--text);
+      border: 1px solid var(--border); border-radius: 5px; font-size: 0.84rem;
+    }
   </style>
 </head>
 <body>
@@ -263,6 +292,7 @@
       <button class="tab-btn active" onclick="switchTab('lab', this)">1. LIVE MICROSCOPE LAB</button>
       <button class="tab-btn" onclick="switchTab('analysis', this)">2. ANALYSIS &amp; 3D SURFACE</button>
       <button class="tab-btn" onclick="switchTab('results', this)">3. RESULTS &amp; THEORY</button>
+      <button class="tab-btn" onclick="switchTab('3d', this)">4. 3D VIRTUAL MICROSCOPE</button>
     </div>
   </header>
 
@@ -382,6 +412,74 @@
       <div class="panel">
         <h2>Educational Theory &amp; Lab Concepts</h2>
         <div id="theory-container"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: 3D VIRTUAL MICROSCOPE -->
+  <section id="view-3d" class="view">
+    <div class="v3d-container">
+      <!-- 1. Cinematic 3D Animation -->
+      <div class="panel">
+        <h2>Cinematic 3D Ion Microscopy Animation <span class="sim-badge">SIMULATED VISUALIZATION</span></h2>
+        <div id="cine-canvas-wrap" class="cine-wrap">
+          <div id="cine-hud" class="cine-hud">[SIMULATED CINEMATIC] Initializing 3D ion column...</div>
+        </div>
+        <div class="cine-controls">
+          <button id="cine-play" class="action-btn">PLAY</button>
+          <button id="cine-pause" class="action-btn btn-pause">PAUSE</button>
+          <button id="cine-replay" class="action-btn btn-resume">REPLAY</button>
+          <button id="cine-slow" class="action-btn btn-purple">SLOW-MO: OFF (1.0x)</button>
+          <select id="cine-cam" aria-label="Camera angle">
+            <option value="orbit">Camera: Auto-Orbit</option>
+            <option value="source">Camera: Ion Source</option>
+            <option value="focus">Camera: Beam Focus</option>
+            <option value="surface">Camera: Surface Close-Up</option>
+          </select>
+          <button id="cine-full" class="action-btn">FULLSCREEN</button>
+        </div>
+      </div>
+
+      <!-- 2. Interactive 3D Microscope Simulator -->
+      <div class="panel">
+        <h2>Interactive 3D Microscope Simulator <span class="sim-badge">SIMULATED</span></h2>
+        <div class="sim3d-grid">
+          <div>
+            <div class="control-group">
+              <label class="group-lbl" for="sim3d-ion">Ion Species</label>
+              <select id="sim3d-ion" class="sim3d-select"></select>
+            </div>
+            <div class="control-group">
+              <label class="group-lbl" for="sim3d-sample">Sample Material</label>
+              <select id="sim3d-sample" class="sim3d-select"></select>
+            </div>
+            <div class="control-group">
+              <label class="group-lbl">Velocity (m/s) <span id="sim3d-vel-val" class="slider-val">5.00e+5</span></label>
+              <input type="range" id="sim3d-vel" min="10000" max="5000000" step="10000" value="500000" />
+            </div>
+            <div class="control-group">
+              <label class="group-lbl">Scan Speed (px/frame) <span id="sim3d-spd-val" class="slider-val">12</span></label>
+              <input type="range" id="sim3d-spd" min="1" max="40" step="1" value="12" />
+            </div>
+            <div class="btn-grid">
+              <button id="sim3d-start" class="action-btn">START SCAN</button>
+              <button id="sim3d-pause" class="action-btn btn-pause">PAUSE</button>
+              <button id="sim3d-resume" class="action-btn btn-resume">RESUME</button>
+              <button id="sim3d-reset" class="action-btn btn-reset">RESET</button>
+            </div>
+            <button id="sim3d-cam-reset" class="action-btn btn-purple" style="width:100%;margin-top:8px;">RESET 3D CAMERA</button>
+          </div>
+
+          <div>
+            <div id="sim3d-canvas-wrap" class="sim3d-wrap"></div>
+            <p id="sim3d-prog" class="hint" style="color:var(--cyan);font-weight:700;">0.0% | READY</p>
+            <p class="hint">Drag to rotate 3D surface • Scroll or pinch to zoom • Scanned pixels reconstruct progressively in Viridis height colors.</p>
+          </div>
+
+          <div>
+            <div id="sim3d-telemetry" class="telemetry" style="margin-bottom:0;"></div>
+          </div>
+        </div>
       </div>
     </div>
   </section>
@@ -802,6 +900,14 @@
       btn.classList.add("active");
       if (name === "analysis") updateAnalysisViews();
       if (name === "results") updateComparison();
+      if (window.Quantum3D) {
+        if (name === "3d") {
+          window.Quantum3D.init(state, PARTICLES, SAMPLES);
+          window.Quantum3D.setActive(true);
+        } else {
+          window.Quantum3D.setActive(false);
+        }
+      }
     }
 
     function loop() {
@@ -894,5 +1000,7 @@
       requestAnimationFrame(loop);
     })();
   </script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+  <script src="/microscope3d.js"></script>
 </body>
 </html>

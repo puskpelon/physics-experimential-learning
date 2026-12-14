@@ -5,6 +5,6 @@
   "rewrites": [
     { "source": "/api/physics", "destination": "/api/index.py?route=physics" },
     { "source": "/api/sample", "destination": "/api/index.py?route=sample" },
-    { "source": "/((?!api/).*)", "destination": "/index.html" }
+    { "source": "/((?!api/|microscope3d\\.js).*)", "destination": "/index.html" }
   ]
 }
