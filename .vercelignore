@@ -1,7 +1,5 @@
 app.py
-physics.py
-microscope.py
-requirements.txt
+requirements-desktop.txt
 __pycache__/
 *.pyc
 experiment_results.csv
