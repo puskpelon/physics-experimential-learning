@@ -1,0 +1,7 @@
+app.py
+physics.py
+microscope.py
+requirements.txt
+__pycache__/
+*.pyc
+experiment_results.csv

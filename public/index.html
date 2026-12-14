@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QUANTUM VISION — Multi-Ion Microscopy Laboratory (Simulated)</title>
+  <style>
+    :root {
+      --bg-dark: #070d1a;
+      --panel-bg: #0f1a2e;
+      --border: #1e3a5f;
+      --cyan: #00e5ff;
+      --blue: #38bdf8;
+      --purple: #a855f7;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --btn-bg: #13233f;
+      --btn-hover: #1d3557;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg-dark);
+      color: var(--text);
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+      padding: 16px 20px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+    }
+    .title-block h1 {
+      color: var(--cyan);
+      font-size: 1.35rem;
+      letter-spacing: 0.5px;
+    }
+    .title-block p {
+      color: var(--muted);
+      font-size: 0.85rem;
+      margin-top: 3px;
+    }
+    .sim-badge {
+      display: inline-block;
+      background: rgba(168, 85, 247, 0.18);
+      color: var(--purple);
+      border: 1px solid var(--purple);
+      border-radius: 4px;
+      padding: 1px 6px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      margin-left: 6px;
+    }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+    .tab-btn {
+      background: var(--btn-bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 0.82rem;
+      transition: 0.15s;
+    }
+    .tab-btn:hover { background: var(--btn-hover); }
+    .tab-btn.active {
+      border-color: var(--cyan);
+      color: var(--cyan);
+      box-shadow: 0 0 10px rgba(0, 229, 255, 0.22);
+    }
+
+    .view { display: none; }
+    .view.active { display: block; }
+
+    .lab-grid {
+      display: grid;
+      grid-template-columns: 270px 1fr 340px;
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 1100px) {
+      .lab-grid { grid-template-columns: 1fr; }
+    }
+    .panel {
+      background: var(--panel-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+    }
+    .panel h2 {
+      color: var(--cyan);
+      font-size: 0.92rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 6px;
+    }
+    .control-group { margin-bottom: 14px; }
+    .control-group label.group-lbl {
+      display: block;
+      color: var(--blue);
+      font-size: 0.8rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .radio-list { display: flex; flex-direction: column; gap: 5px; }
+    .radio-list label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      padding: 3px 6px;
+      border-radius: 4px;
+    }
+    .radio-list label:hover { background: rgba(56, 189, 248, 0.08); }
+    input[type="radio"] { accent-color: var(--cyan); }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--cyan);
+      cursor: pointer;
+    }
+    .slider-val {
+      font-family: monospace;
+      color: var(--cyan);
+      font-size: 0.82rem;
+      float: right;
+    }
+    .btn-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .action-btn {
+      background: var(--btn-bg);
+      border: 1px solid var(--border);
+      color: var(--cyan);
+      padding: 9px 10px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    .action-btn:hover { background: var(--btn-hover); }
+    .btn-pause { color: #fbbf24; }
+    .btn-resume { color: #34d399; }
+    .btn-reset { color: #f472b6; }
+    .btn-purple { color: var(--purple); border-color: rgba(168, 85, 247, 0.5); }
+
+    canvas {
+      display: block;
+      width: 100%;
+      background: #050a14;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+    }
+    .progress-wrap {
+      margin-top: 12px;
+      background: #050a14;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      height: 28px;
+      position: relative;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--blue), var(--cyan));
+      transition: width 0.08s linear;
+    }
+    .progress-text {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #ffffff;
+      text-shadow: 0 1px 2px #000;
+    }
+
+    .telemetry {
+      font-family: Consolas, monospace;
+      font-size: 0.82rem;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      background: #081020;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px;
+      margin-bottom: 12px;
+    }
+
+    .analysis-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 900px) {
+      .analysis-grid { grid-template-columns: 1fr; }
+    }
+    .results-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 950px) {
+      .results-grid { grid-template-columns: 1fr; }
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.78rem;
+      font-family: monospace;
+      margin-top: 10px;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 6px 8px;
+      text-align: left;
+    }
+    th { background: #13233f; color: var(--cyan); }
+    .theory-item { margin-bottom: 12px; }
+    .theory-item h3 { color: var(--blue); font-size: 0.9rem; margin-bottom: 3px; }
+    .theory-item p { color: var(--text); font-size: 0.83rem; line-height: 1.45; }
+    .hint { color: var(--muted); font-size: 0.76rem; margin-top: 5px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="title-block">
+      <h1>QUANTUM VISION | MULTI-ION MICROSCOPY LABORATORY <span class="sim-badge">SIMULATED</span></h1>
+      <p>Applied Physics Experiential Learning Project (2026–2027) • Interactive Web Laboratory</p>
+    </div>
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('lab', this)">1. LIVE MICROSCOPE LAB</button>
+      <button class="tab-btn" onclick="switchTab('analysis', this)">2. ANALYSIS &amp; 3D SURFACE</button>
+      <button class="tab-btn" onclick="switchTab('results', this)">3. RESULTS &amp; THEORY</button>
+    </div>
+  </header>
+
+  <!-- TAB 1: LIVE MICROSCOPE LAB -->
+  <section id="view-lab" class="view active">
+    <div class="lab-grid">
+      <!-- Controls -->
+      <div class="panel">
+        <h2>Particle &amp; Scan Controls</h2>
+        <div class="control-group">
+          <label class="group-lbl">Ion Species</label>
+          <div id="ion-radios" class="radio-list"></div>
+        </div>
+        <div class="control-group">
+          <label class="group-lbl">Sample Material</label>
+          <div id="sample-radios" class="radio-list"></div>
+        </div>
+        <div class="control-group">
+          <label class="group-lbl">Velocity (m/s) <span id="vel-val" class="slider-val">5.00e+5</span></label>
+          <input type="range" id="vel-slider" min="10000" max="5000000" step="10000" value="500000" />
+        </div>
+        <div class="control-group">
+          <label class="group-lbl">Scan Speed (px/frame) <span id="spd-val" class="slider-val">12</span></label>
+          <input type="range" id="spd-slider" min="1" max="40" step="1" value="12" />
+        </div>
+        <div class="btn-grid">
+          <button class="action-btn" onclick="startScan()">START SCAN</button>
+          <button class="action-btn btn-pause" onclick="pauseScan()">PAUSE</button>
+          <button class="action-btn btn-resume" onclick="resumeScan()">RESUME</button>
+          <button class="action-btn btn-reset" onclick="resetScan()">RESET</button>
+        </div>
+      </div>
+
+      <!-- Virtual Microscope Canvas -->
+      <div class="panel">
+        <h2 id="scope-title">Virtual Ion Microscope [SIMULATED] — Silicon (40×40)</h2>
+        <canvas id="scope-canvas" width="520" height="520"></canvas>
+        <div class="progress-wrap">
+          <div id="prog-fill" class="progress-fill"></div>
+          <div id="prog-text" class="progress-text">0.0% | READY</div>
+        </div>
+        <p class="hint">Raster scanning moves row-by-row from left to right, revealing simulated surface height (nm) from the underlying 2D array.</p>
+      </div>
+
+      <!-- Live Telemetry & Mini Plot -->
+      <div class="panel">
+        <h2>Live Telemetry [SIMULATED]</h2>
+        <div id="telemetry-box" class="telemetry"></div>
+        <h2>Live λ vs. Velocity</h2>
+        <canvas id="mini-wv-canvas" width="320" height="220"></canvas>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: ANALYSIS & 3D SURFACE -->
+  <section id="view-analysis" class="view">
+    <div class="analysis-grid">
+      <div class="panel">
+        <h2>de Broglie Wavelength vs. Velocity [SIMULATED]</h2>
+        <canvas id="ana-wv-canvas" width="540" height="300"></canvas>
+      </div>
+      <div class="panel">
+        <h2>Ion Wavelength Comparison [SIMULATED]</h2>
+        <canvas id="ana-cmp-canvas" width="540" height="300"></canvas>
+      </div>
+      <div class="panel">
+        <h2>Final Sample Heatmap [SIMULATED]</h2>
+        <canvas id="ana-heat-canvas" width="540" height="340"></canvas>
+      </div>
+      <div class="panel">
+        <h2>3D Sample Surface [SIMULATED] <span class="hint">(Drag to rotate)</span></h2>
+        <canvas id="ana-3d-canvas" width="540" height="340"></canvas>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: RESULTS & THEORY -->
+  <section id="view-results" class="view">
+    <div class="results-grid">
+      <div>
+        <div class="panel" style="margin-bottom: 16px;">
+          <h2>Two-Ion Comparison (Same Velocity)</h2>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:10px;">
+            <div>
+              <label class="group-lbl" style="color:var(--cyan);font-size:0.8rem;font-weight:700;">Ion A</label>
+              <select id="cmp-a" onchange="updateComparison()" style="width:100%;padding:6px;background:#081020;color:var(--text);border:1px solid var(--border);border-radius:4px;"></select>
+            </div>
+            <div>
+              <label class="group-lbl" style="color:var(--purple);font-size:0.8rem;font-weight:700;">Ion B</label>
+              <select id="cmp-b" onchange="updateComparison()" style="width:100%;padding:6px;background:#081020;color:var(--text);border:1px solid var(--border);border-radius:4px;"></select>
+            </div>
+          </div>
+          <div id="cmp-box" class="telemetry" style="margin-bottom:0;"></div>
+        </div>
+
+        <div class="panel">
+          <h2>Observation Table [SIMULATED RESULTS]</h2>
+          <div style="display:flex; gap:10px;">
+            <button class="action-btn" onclick="recordExperiment()">RECORD EXPERIMENT</button>
+            <button class="action-btn btn-purple" onclick="downloadCSV()">SAVE AS CSV</button>
+          </div>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th><th>Ion</th><th>Mass (kg)</th><th>Vel (m/s)</th><th>λ (m)</th><th>Sample</th><th>Grid</th>
+                </tr>
+              </thead>
+              <tbody id="obs-tbody">
+                <tr><td colspan="7" style="color:var(--muted);">No runs recorded yet. Click RECORD EXPERIMENT.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Educational Theory &amp; Lab Concepts</h2>
+        <div id="theory-container"></div>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    const PLANCK = 6.62607015e-34;
+    const GRID = 40;
+
+    const PARTICLES = {
+      "H+":  { name: "Hydrogen ion (H+)",  mass: 1.6726219e-27, charge: "+1e" },
+      "He+": { name: "Helium ion (He+)",   mass: 6.6464764e-27, charge: "+1e" },
+      "He2+":{ name: "Helium ion (He2+)",  mass: 6.6446572e-27, charge: "+2e" },
+      "Li+": { name: "Lithium ion (Li+)",  mass: 1.1650347e-26, charge: "+1e" },
+      "C+":  { name: "Carbon ion (C+)",    mass: 1.9926468e-26, charge: "+1e" },
+      "Ne+": { name: "Neon ion (Ne+)",     mass: 3.3509177e-26, charge: "+1e" }
+    };
+
+    const SAMPLES = [
+      "Silicon",
+      "Metallic surface",
+      "Graphene-like surface",
+      "Nanostructured surface"
+    ];
+
+    const THEORY = [
+      ["1. What is de Broglie Wavelength?", "Proposed by Louis de Broglie in 1924, every moving particle has an associated matter wave with wavelength λ = h / (m × v), where h = 6.626×10⁻³⁴ J·s is Planck's constant."],
+      ["2. What is Wave-Particle Duality?", "Matter and light exhibit both particle and wave properties. Ions have mass and charge like particles, yet accelerated ion beams show wave behavior governed by λ."],
+      ["3. What are Ions?", "An ion is an atom or molecule with a net electric charge (e.g., H+, He+, He2+). Electric and magnetic lenses can accelerate and focus ions into a narrow beam."],
+      ["4. Why Does Wavelength Decrease as Velocity Increases?", "In λ = h / (m × v), velocity v is in the denominator. Faster ions have larger momentum p = m × v, producing a shorter wavelength and finer theoretical resolution."],
+      ["5. What is Raster Scanning?", "Raster scanning moves a focused beam point-by-point across a 2D grid: row by row, left to right, recording a surface value at each (row, col) coordinate."],
+      ["6. How Does a 2D Array Represent a Surface?", "A 2D array of shape (rows, cols) stores simulated surface height (nm) at every physical (x, y) coordinate on the sample."],
+      ["7. How Does a Heatmap Work?", "Each numeric height value in the 2D array is mapped to a color palette (viridis). Brighter colors represent higher surface peaks."]
+    ];
+
+    const state = {
+      particle: "He+",
+      sample: "Silicon",
+      velocity: 5.0e5,
+      scanSpeed: 12,
+      scanning: false,
+      paused: false,
+      complete: false,
+      step: 0,
+      lastRow: 0,
+      lastCol: 0,
+      Z: [],
+      buffer: [],
+      coords: [],
+      zMin: 0,
+      zMax: 1,
+      records: [],
+      rotAz: 0.65,
+      rotEl: 0.55
+    };
+
+    // Deterministic pseudo-random helper for reproducible surface micro-texture
+    function seededNoise(r, c) {
+      const s = Math.sin(r * 12.9898 + c * 78.233) * 43758.5453;
+      return (s - Math.floor(s) - 0.5) * 0.08;
+    }
+
+    function generateSample(name) {
+      const Z = [];
+      let zMin = Infinity, zMax = -Infinity;
+      for (let r = 0; r < GRID; r++) {
+        const row = [];
+        const y = (r / (GRID - 1)) * 10.0;
+        for (let c = 0; c < GRID; c++) {
+          const x = (c / (GRID - 1)) * 10.0;
+          let z = 0;
+          const n = seededNoise(r, c);
+          if (name === "Silicon") {
+            z = 1.2 + 0.45 * Math.sin(2.2 * x) * Math.cos(2.2 * y) + 0.35 * Math.floor((x + 0.3 * y) / 2.5) + n;
+          } else if (name === "Metallic surface") {
+            const g1 = 0.50 * Math.exp(-((x - 3.2) ** 2 + (y - 6.5) ** 2) / 4.0);
+            const g2 = 0.40 * Math.exp(-((x - 7.4) ** 2 + (y - 3.0) ** 2) / 5.0);
+            z = 1.0 + g1 + g2 + 0.20 * Math.sin(0.9 * x + 0.6 * y) + 0.5 * n;
+          } else if (name === "Graphene-like surface") {
+            const k = 2.6;
+            const w1 = Math.cos(k * x);
+            const w2 = Math.cos(k * (-0.5 * x + (Math.sqrt(3) / 2) * y));
+            const w3 = Math.cos(k * (-0.5 * x - (Math.sqrt(3) / 2) * y));
+            z = 1.5 + 0.45 * (w1 + w2 + w3) + 0.4 * n;
+          } else {
+            z = 0.5 + 0.25 * Math.sin(3.0 * x) * Math.sin(3.0 * y) + n;
+            const centers = [[2.5,2.5],[2.5,7.5],[5.0,5.0],[7.5,2.5],[7.5,7.5]];
+            for (const [cx, cy] of centers) {
+              z += 1.6 * Math.exp(-((x - cx) ** 2 + (y - cy) ** 2) / 0.85);
+            }
+          }
+          if (z < zMin) zMin = z;
+          if (z > zMax) zMax = z;
+          row.push(z);
+        }
+        Z.push(row);
+      }
+      state.Z = Z;
+      state.zMin = zMin;
+      state.zMax = zMax;
+    }
+
+    function initCoordsAndBuffer() {
+      state.coords = [];
+      state.buffer = [];
+      for (let r = 0; r < GRID; r++) {
+        const bRow = [];
+        for (let c = 0; c < GRID; c++) {
+          state.coords.push([r, c]);
+          bRow.push(null);
+        }
+        state.buffer.push(bRow);
+      }
+    }
+
+    // Viridis-like color interpolation
+    function viridisColor(t) {
+      const clamped = Math.max(0, Math.min(1, t));
+      const stops = [
+        [68, 1, 84],
+        [59, 82, 139],
+        [33, 145, 140],
+        [94, 201, 98],
+        [253, 231, 37]
+      ];
+      const scaled = clamped * (stops.length - 1);
+      const i = Math.min(stops.length - 2, Math.floor(scaled));
+      const f = scaled - i;
+      const r = Math.round(stops[i][0] + f * (stops[i + 1][0] - stops[i][0]));
+      const g = Math.round(stops[i][1] + f * (stops[i + 1][1] - stops[i][1]));
+      const b = Math.round(stops[i][2] + f * (stops[i + 1][2] - stops[i][2]));
+      return `rgb(${r},${g},${b})`;
+    }
+
+    function drawScope() {
+      const canvas = document.getElementById("scope-canvas");
+      const ctx = canvas.getContext("2d");
+      const w = canvas.width, h = canvas.height;
+      const cw = w / GRID, ch = h / GRID;
+      ctx.fillStyle = "#050a14";
+      ctx.fillRect(0, 0, w, h);
+
+      for (let r = 0; r < GRID; r++) {
+        for (let c = 0; c < GRID; c++) {
+          const val = state.buffer[r][c];
+          if (val !== null) {
+            const norm = (val - state.zMin) / (state.zMax - state.zMin || 1);
+            ctx.fillStyle = viridisColor(norm);
+            ctx.fillRect(c * cw, r * ch, Math.ceil(cw), Math.ceil(ch));
+          }
+        }
+      }
+
+      // Crosshair & beam indicator
+      const bx = (state.lastCol + 0.5) * cw;
+      const by = (state.lastRow + 0.5) * ch;
+      ctx.strokeStyle = "rgba(0, 229, 255, 0.7)";
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath();
+      ctx.moveTo(bx, 0); ctx.lineTo(bx, h);
+      ctx.moveTo(0, by); ctx.lineTo(w, by);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.beginPath();
+      ctx.arc(bx, by, 6, 0, Math.PI * 2);
+      ctx.fillStyle = "#00e5ff";
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = "#ffffff";
+      ctx.stroke();
+    }
+
+    function updateTelemetry() {
+      const info = PARTICLES[state.particle];
+      const p = info.mass * state.velocity;
+      const lam = PLANCK / p;
+      const pct = (state.step / state.coords.length) * 100;
+      const xNm = (state.lastCol / (GRID - 1)) * 10;
+      const yNm = (state.lastRow / (GRID - 1)) * 10;
+
+      document.getElementById("telemetry-box").textContent =
+        `Particle     : ${info.name}\n` +
+        `Charge       : ${info.charge}\n` +
+        `Mass (m)     : ${info.mass.toExponential(4)} kg\n` +
+        `Velocity (v) : ${state.velocity.toExponential(4)} m/s\n` +
+        `Momentum (p) : ${p.toExponential(4)} kg·m/s\n` +
+        `Wavelength λ : ${lam.toExponential(4)} m\n` +
+        `Sample       : ${state.sample}\n` +
+        `Resolution   : ${GRID} × ${GRID} px\n` +
+        `Grid Coord   : (row=${state.lastRow}, col=${state.lastCol})\n` +
+        `Position     : (${xNm.toFixed(2)} nm, ${yNm.toFixed(2)} nm)\n` +
+        `Progress     : ${pct.toFixed(1)}%`;
+
+      drawWvChart("mini-wv-canvas");
+    }
+
+    function drawWvChart(canvasId) {
+      const canvas = document.getElementById(canvasId);
+      const ctx = canvas.getContext("2d");
+      const w = canvas.width, h = canvas.height;
+      const pad = { l: 55, r: 16, t: 18, b: 32 };
+      ctx.fillStyle = "#081020";
+      ctx.fillRect(0, 0, w, h);
+
+      const mass = PARTICLES[state.particle].mass;
+      const vMin = 1e4, vMax = 5e6;
+      const lMin = PLANCK / (mass * vMax), lMax = PLANCK / (mass * vMin);
+
+      const mapX = v => pad.l + ((Math.log10(v) - Math.log10(vMin)) / (Math.log10(vMax) - Math.log10(vMin))) * (w - pad.l - pad.r);
+      const mapY = lam => h - pad.b - ((Math.log10(lam) - Math.log10(lMin)) / (Math.log10(lMax) - Math.log10(lMin))) * (h - pad.t - pad.b);
+
+      // Axes
+      ctx.strokeStyle = "#1e3a5f";
+      ctx.strokeRect(pad.l, pad.t, w - pad.l - pad.r, h - pad.t - pad.b);
+
+      // Curve
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let i = 0; i <= 80; i++) {
+        const v = vMin * Math.pow(vMax / vMin, i / 80);
+        const lam = PLANCK / (mass * v);
+        const x = mapX(v), y = mapY(lam);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      // Current point
+      const curLam = PLANCK / (mass * state.velocity);
+      ctx.beginPath();
+      ctx.arc(mapX(state.velocity), mapY(curLam), 5.5, 0, Math.PI * 2);
+      ctx.fillStyle = "#00e5ff";
+      ctx.fill();
+      ctx.strokeStyle = "#fff";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "11px sans-serif";
+      ctx.fillText("Velocity v (m/s, log)", w / 2 - 45, h - 8);
+      ctx.fillText(`λ = ${curLam.toExponential(2)} m`, pad.l + 8, pad.t + 16);
+    }
+
+    function drawComparisonChart() {
+      const canvas = document.getElementById("ana-cmp-canvas");
+      const ctx = canvas.getContext("2d");
+      const w = canvas.width, h = canvas.height;
+      const pad = { l: 55, r: 16, t: 22, b: 36 };
+      ctx.fillStyle = "#081020";
+      ctx.fillRect(0, 0, w, h);
+
+      const keys = Object.keys(PARTICLES);
+      const vals = keys.map(k => PLANCK / (PARTICLES[k].mass * state.velocity));
+      const maxLog = Math.log10(Math.max(...vals));
+      const minLog = Math.log10(Math.min(...vals)) - 0.5;
+
+      const bw = (w - pad.l - pad.r) / keys.length;
+      keys.forEach((k, idx) => {
+        const norm = (Math.log10(vals[idx]) - minLog) / (maxLog - minLog || 1);
+        const barH = norm * (h - pad.t - pad.b);
+        const x = pad.l + idx * bw + bw * 0.18;
+        const y = h - pad.b - barH;
+        ctx.fillStyle = k === state.particle ? "#00e5ff" : "#a855f7";
+        ctx.fillRect(x, y, bw * 0.64, barH);
+
+        ctx.fillStyle = "#e2e8f0";
+        ctx.font = "11px monospace";
+        ctx.fillText(k, x + bw * 0.16, h - pad.b + 15);
+        ctx.font = "10px monospace";
+        ctx.fillText(vals[idx].toExponential(1), x, y - 5);
+      });
+    }
+
+    function drawAnalysisHeatmap() {
+      const canvas = document.getElementById("ana-heat-canvas");
+      const ctx = canvas.getContext("2d");
+      const w = canvas.width, h = canvas.height;
+      const cw = w / GRID, ch = h / GRID;
+      for (let r = 0; r < GRID; r++) {
+        for (let c = 0; c < GRID; c++) {
+          const val = state.Z[r][c];
+          const norm = (val - state.zMin) / (state.zMax - state.zMin || 1);
+          ctx.fillStyle = viridisColor(norm);
+          ctx.fillRect(c * cw, r * ch, Math.ceil(cw), Math.ceil(ch));
+        }
+      }
+    }
+
+    function draw3DSurface() {
+      const canvas = document.getElementById("ana-3d-canvas");
+      const ctx = canvas.getContext("2d");
+      const w = canvas.width, h = canvas.height;
+      ctx.fillStyle = "#081020";
+      ctx.fillRect(0, 0, w, h);
+
+      const cosA = Math.cos(state.rotAz), sinA = Math.sin(state.rotAz);
+      const cosE = Math.cos(state.rotEl), sinE = Math.sin(state.rotEl);
+      const project = (x, y, z) => {
+        const rx = x * cosA - y * sinA;
+        const ry = x * sinA + y * cosA;
+        const rz = z * cosE - ry * sinE;
+        return [w / 2 + rx * 28, h * 0.58 - rz * 28];
+      };
+
+      const step = 2;
+      for (let r = 0; r < GRID - step; r += step) {
+        for (let c = 0; c < GRID - step; c += step) {
+          const x0 = (c / (GRID - 1) - 0.5) * 10;
+          const y0 = (r / (GRID - 1) - 0.5) * 10;
+          const x1 = ((c + step) / (GRID - 1) - 0.5) * 10;
+          const y1 = ((r + step) / (GRID - 1) - 0.5) * 10;
+          const z00 = (state.Z[r][c] - state.zMin) * 1.4;
+          const z10 = (state.Z[r][c + step] - state.zMin) * 1.4;
+          const z01 = (state.Z[r + step][c] - state.zMin) * 1.4;
+
+          const p00 = project(x0, y0, z00);
+          const p10 = project(x1, y0, z10);
+          const p01 = project(x0, y1, z01);
+
+          const norm = (state.Z[r][c] - state.zMin) / (state.zMax - state.zMin || 1);
+          ctx.strokeStyle = viridisColor(norm);
+          ctx.lineWidth = 1.1;
+          ctx.beginPath();
+          ctx.moveTo(p00[0], p00[1]);
+          ctx.lineTo(p10[0], p10[1]);
+          ctx.moveTo(p00[0], p00[1]);
+          ctx.lineTo(p01[0], p01[1]);
+          ctx.stroke();
+        }
+      }
+    }
+
+    function updateAnalysisViews() {
+      drawWvChart("ana-wv-canvas");
+      drawComparisonChart();
+      drawAnalysisHeatmap();
+      draw3DSurface();
+    }
+
+    function updateComparison() {
+      const a = document.getElementById("cmp-a").value;
+      const b = document.getElementById("cmp-b").value;
+      const ma = PARTICLES[a].mass, mb = PARTICLES[b].mass;
+      const la = PLANCK / (ma * state.velocity);
+      const lb = PLANCK / (mb * state.velocity);
+      document.getElementById("cmp-box").textContent =
+        `Velocity: ${state.velocity.toExponential(2)} m/s\n\n` +
+        `Ion A (${a}): m = ${ma.toExponential(3)} kg | λ = ${la.toExponential(3)} m\n` +
+        `Ion B (${b}): m = ${mb.toExponential(3)} kg | λ = ${lb.toExponential(3)} m\n` +
+        `Ratio λ_A / λ_B = ${(la / lb).toFixed(3)}`;
+    }
+
+    function recordExperiment() {
+      const info = PARTICLES[state.particle];
+      const lam = PLANCK / (info.mass * state.velocity);
+      state.records.push({
+        particle: state.particle,
+        mass: info.mass,
+        velocity: state.velocity,
+        wavelength: lam,
+        sample: state.sample,
+        grid: `${GRID}x${GRID}`
+      });
+      const tbody = document.getElementById("obs-tbody");
+      tbody.innerHTML = state.records.map((r, i) =>
+        `<tr><td>${i + 1}</td><td>${r.particle}</td><td>${r.mass.toExponential(3)}</td>` +
+        `<td>${r.velocity.toExponential(2)}</td><td>${r.wavelength.toExponential(3)}</td>` +
+        `<td>${r.sample}</td><td>${r.grid}</td></tr>`
+      ).join("");
+    }
+
+    function downloadCSV() {
+      if (state.records.length === 0) recordExperiment();
+      const rows = ["result_type,particle,mass_kg,velocity_m_s,wavelength_m,material,resolution"];
+      for (const r of state.records) {
+        rows.push(`SIMULATED,${r.particle},${r.mass},${r.velocity},${r.wavelength},${r.sample},${r.grid}`);
+      }
+      const blob = new Blob([rows.join("\n")], { type: "text/csv" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "experiment_results.csv";
+      a.click();
+    }
+
+    function startScan() {
+      if (state.complete) resetScan();
+      state.scanning = true;
+      state.paused = false;
+    }
+    function pauseScan() {
+      if (state.scanning) {
+        state.paused = true;
+        document.getElementById("prog-text").textContent =
+          `${((state.step / state.coords.length) * 100).toFixed(1)}% | PAUSED`;
+      }
+    }
+    function resumeScan() {
+      if (state.paused && !state.complete) state.paused = false;
+    }
+    function resetScan() {
+      state.scanning = false;
+      state.paused = false;
+      state.complete = false;
+      state.step = 0;
+      state.lastRow = 0;
+      state.lastCol = 0;
+      initCoordsAndBuffer();
+      document.getElementById("prog-fill").style.width = "0%";
+      document.getElementById("prog-text").textContent = "0.0% | READY";
+      drawScope();
+      updateTelemetry();
+    }
+
+    function switchTab(name, btn) {
+      document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.getElementById("view-" + name).classList.add("active");
+      btn.classList.add("active");
+      if (name === "analysis") updateAnalysisViews();
+      if (name === "results") updateComparison();
+    }
+
+    function loop() {
+      if (state.scanning && !state.paused && !state.complete) {
+        const end = Math.min(state.step + state.scanSpeed, state.coords.length);
+        for (let i = state.step; i < end; i++) {
+          const [r, c] = state.coords[i];
+          state.buffer[r][c] = state.Z[r][c];
+          state.lastRow = r;
+          state.lastCol = c;
+        }
+        state.step = end;
+        const pct = (state.step / state.coords.length) * 100;
+        document.getElementById("prog-fill").style.width = pct.toFixed(1) + "%";
+        if (state.step >= state.coords.length) {
+          state.scanning = false;
+          state.complete = true;
+          document.getElementById("prog-text").textContent = "100.0% | SCAN COMPLETE [SIMULATED]";
+        } else {
+          document.getElementById("prog-text").textContent = `${pct.toFixed(1)}% | SCANNING (${state.particle})`;
+        }
+        drawScope();
+        updateTelemetry();
+      }
+      requestAnimationFrame(loop);
+    }
+
+    // Initialize UI
+    (function init() {
+      const ionDiv = document.getElementById("ion-radios");
+      Object.keys(PARTICLES).forEach(k => {
+        ionDiv.innerHTML += `<label><input type="radio" name="ion" value="${k}" ${k === state.particle ? "checked" : ""}> ${PARTICLES[k].name}</label>`;
+      });
+      ionDiv.addEventListener("change", e => {
+        state.particle = e.target.value;
+        updateTelemetry();
+        updateComparison();
+      });
+
+      const smpDiv = document.getElementById("sample-radios");
+      SAMPLES.forEach(s => {
+        smpDiv.innerHTML += `<label><input type="radio" name="sample" value="${s}" ${s === state.sample ? "checked" : ""}> ${s}</label>`;
+      });
+      smpDiv.addEventListener("change", e => {
+        state.sample = e.target.value;
+        document.getElementById("scope-title").textContent = `Virtual Ion Microscope [SIMULATED] — ${state.sample} (${GRID}×${GRID})`;
+        generateSample(state.sample);
+        resetScan();
+      });
+
+      document.getElementById("vel-slider").addEventListener("input", e => {
+        state.velocity = Number(e.target.value);
+        document.getElementById("vel-val").textContent = state.velocity.toExponential(2);
+        updateTelemetry();
+        updateComparison();
+      });
+      document.getElementById("spd-slider").addEventListener("input", e => {
+        state.scanSpeed = Number(e.target.value);
+        document.getElementById("spd-val").textContent = state.scanSpeed;
+      });
+
+      const cmpA = document.getElementById("cmp-a");
+      const cmpB = document.getElementById("cmp-b");
+      Object.keys(PARTICLES).forEach(k => {
+        cmpA.innerHTML += `<option value="${k}" ${k === "H+" ? "selected" : ""}>${k}</option>`;
+        cmpB.innerHTML += `<option value="${k}" ${k === "Ne+" ? "selected" : ""}>${k}</option>`;
+      });
+
+      document.getElementById("theory-container").innerHTML = THEORY.map(([h, p]) =>
+        `<div class="theory-item"><h3>${h}</h3><p>${p}</p></div>`
+      ).join("");
+
+      // Drag-to-rotate 3D canvas
+      const c3d = document.getElementById("ana-3d-canvas");
+      let dragging = false, lastX = 0, lastY = 0;
+      c3d.addEventListener("mousedown", e => { dragging = true; lastX = e.clientX; lastY = e.clientY; });
+      window.addEventListener("mouseup", () => { dragging = false; });
+      window.addEventListener("mousemove", e => {
+        if (!dragging) return;
+        state.rotAz += (e.clientX - lastX) * 0.01;
+        state.rotEl = Math.max(0.1, Math.min(1.4, state.rotEl + (e.clientY - lastY) * 0.01));
+        lastX = e.clientX; lastY = e.clientY;
+        draw3DSurface();
+      });
+
+      generateSample(state.sample);
+      initCoordsAndBuffer();
+      drawScope();
+      updateTelemetry();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
