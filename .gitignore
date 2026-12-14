@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.zip
+*.tar.gz
+.DS_Store
+.vercel/
+experiment_results.csv

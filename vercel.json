@@ -3,7 +3,8 @@
   "version": 2,
   "outputDirectory": "public",
   "rewrites": [
-    { "source": "/api/(.*)", "destination": "/api/index.py" },
+    { "source": "/api/physics", "destination": "/api/index.py?route=physics" },
+    { "source": "/api/sample", "destination": "/api/index.py?route=sample" },
     { "source": "/((?!api/).*)", "destination": "/index.html" }
   ]
 }

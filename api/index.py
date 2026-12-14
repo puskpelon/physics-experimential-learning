@@ -75,10 +75,11 @@ class handler(BaseHTTPRequestHandler):
     def do_GET(self):
         parsed = urlparse(self.path)
         query = parse_qs(parsed.query)
+        route = query.get("route", [""])[0]
         try:
-            if parsed.path.endswith("/physics"):
+            if route == "physics" or parsed.path.endswith("/physics"):
                 self._send_json(200, handle_physics_query(query))
-            elif parsed.path.endswith("/sample"):
+            elif route == "sample" or parsed.path.endswith("/sample"):
                 self._send_json(200, handle_sample_query(query))
             else:
                 self._send_json(200, {

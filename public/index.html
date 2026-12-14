@@ -80,9 +80,12 @@
 
     .lab-grid {
       display: grid;
-      grid-template-columns: 270px 1fr 340px;
+      grid-template-columns: 250px minmax(340px, 500px) 320px;
+      justify-content: center;
       gap: 16px;
       align-items: start;
+      max-width: 1180px;
+      margin: 0 auto;
     }
     @media (max-width: 1100px) {
       .lab-grid { grid-template-columns: 1fr; }
@@ -158,9 +161,21 @@
     canvas {
       display: block;
       width: 100%;
+      height: auto;
       background: #050a14;
       border: 1px solid var(--border);
       border-radius: 6px;
+    }
+    #scope-canvas {
+      max-width: 440px;
+      max-height: 58vh;
+      aspect-ratio: 1 / 1;
+      margin: 0 auto;
+    }
+    .analysis-grid canvas {
+      max-width: 480px;
+      max-height: 250px;
+      margin: 0 auto;
     }
     .progress-wrap {
       margin-top: 12px;
@@ -204,7 +219,9 @@
     .analysis-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 16px;
+      gap: 14px;
+      max-width: 1120px;
+      margin: 0 auto;
     }
     @media (max-width: 900px) {
       .analysis-grid { grid-template-columns: 1fr; }
